@@ -1,0 +1,14 @@
+{
+  "schema": "workshop-task-index/2",
+  "default": "robot",
+  "tasks": [
+    {
+      "id": "robot",
+      "title": "Robot",
+      "status": "ready",
+      "manifest": "tasks/robot/manifest.json",
+      "preview": "tasks/robot/model-preview.webp",
+      "parts": 10
+    }
+  ]
+}

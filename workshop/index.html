@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>3D Toy Studio</title>
+<link rel="stylesheet" href="./styles.css">
+<script>
+(function () {
+  try {
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce) document.documentElement.classList.add("intro-hold");
+    // 兜底：万一页面脚本没起来，12 秒后自己揭开，避免一直黑屏
+    setTimeout(function () {
+      if (!window.__introTaken) document.documentElement.classList.remove("intro-hold");
+    }, 12000);
+  } catch (e) {}
+})();
+</script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body data-view="home">
+<div class="intro-curtain" id="intro-curtain" role="dialog" aria-modal="true" aria-label="开场">
+  <canvas class="intro-mist" aria-hidden="true"></canvas>
+  <div class="lang-switch lang-switch-intro" role="group" aria-label="Language / 语言" data-i18n-skip>
+    <button class="lang-btn" type="button" data-lang="zh" aria-pressed="true">中文</button>
+    <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="intro-copy">
+    <span class="intro-rule" aria-hidden="true"></span>
+    <p class="intro-line"><span>让灵感，</span><span class="is-accent">进入现实</span></p>
+    <p class="intro-brand">3D Toy Studio</p>
+    <button class="btn intro-enter" type="button">点击进入</button>
+    <p class="intro-wait" aria-live="polite">正在准备工坊…</p>
+  </div>
+</div>
+<div class="spatial-field" aria-hidden="true"><span class="field-orbit field-orbit-a"></span><span class="field-orbit field-orbit-b"></span><span class="field-noise"></span></div><div class="spatial-cursor" aria-hidden="true"><span></span><b></b></div>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M1 1l22 22"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l3 3"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z"/><path d="M2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M8 11h6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="M3.6 9a9 9 0 0 1 6.2-5.7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
+
+<div id="mode-banner" class="mode-banner" hidden></div>
+<div id="task-banner" class="task-banner" hidden></div>
+
+<!-- ================= 首页 ================= -->
+<header class="topbar topbar-global">
+    <a class="brand" href="#home" data-nav="home">
+      <strong class="brand-lockup">3D Toy Studio</strong><span class="brand-div"></span><span class="brand-sub">Mock demo</span>
+    </a>
+    <nav class="mainnav" aria-label="主导航">
+      <button class="nav-item is-active" type="button" data-nav="home">创作</button>
+      <button class="nav-item" type="button" data-nav="workbench">生成 3D</button>
+      <button class="nav-item" type="button" data-nav="parts">智能拆件</button>
+      <button class="nav-item" type="button" data-nav="fill">自动拼接</button>
+      <button class="nav-item" type="button" data-nav="print">打印准备</button>
+    </nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language / 语言" data-i18n-skip>
+        <button class="lang-btn" type="button" data-lang="zh" aria-pressed="true">中文</button>
+        <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <div class="menu">
+        <button class="btn btn-ghost sm" type="button" id="works-toggle" aria-haspopup="true" aria-expanded="false">我的作品<svg class="ic caret"><use href="#i-chevron-down"/></svg></button>
+        <div class="menu-list" id="works-menu" hidden></div>
+      </div>
+      <button class="btn btn-primary" type="button" id="start-create"><svg class="ic"><use href="#i-sparkles"/></svg>开始创作</button>
+    </div>
+  </header>
+
+<section id="view-home" class="view view-home">
+  <div class="home-body">
+    <section class="journey-space" id="journey-space" aria-labelledby="journey-title" data-spatial-section="journey">
+      <div class="journey-heading">
+        <p class="eyebrow">FROM IDEA TO OBJECT</p>
+        <h2 id="journey-title">让灵感，<span>进入现实</span></h2>
+        <div class="print-modes" role="group" aria-label="打印方式">
+          <button type="button" data-mode-choice="whole" aria-pressed="true"><svg class="ic"><use href="#i-box"/></svg><span><b>整体打印</b><small>整件导出，跳过拆件和拼接</small></span></button>
+          <button type="button" data-mode-choice="split" aria-pressed="false"><svg class="ic"><use href="#i-layers"/></svg><span><b>分件打印</b><small>Explore 10 precomputed parts</small></span></button>
+        </div>
+      </div>
+      <div class="space-stage" data-space-stage aria-label="可拖动旋转的造物空间轨道">
+        <div class="orbit-canvas-host" data-orbit-canvas aria-label="可拖动的 3D 造物转盘"></div>
+        <div class="space-core" aria-hidden="true">
+          <img id="thumb-hero" alt="">
+        </div>
+        <div class="orbit-rig" data-orbit-rig>
+          <span class="orbit-loop orbit-loop-a" aria-hidden="true"></span><span class="orbit-loop orbit-loop-b" aria-hidden="true"></span>
+          <button class="feature space-node" type="button" data-space-node="create" data-orbit-index="0" data-tilt><span class="node-face"><span class="node-index">01 / IDEA</span><img class="feature-thumb" id="thumb-idea" alt=""><span class="node-copy"><strong>说出想法</strong><small>从一句话或一张图开始</small></span></span></button>
+          <button class="feature space-node" type="button" data-space-node="play" data-orbit-index="1" data-tilt><span class="node-face"><span class="node-index">02 / MODEL</span><img class="feature-thumb" id="thumb-model" alt=""><span class="node-copy"><strong>生成 3D</strong><small>每个角度都能看</small></span></span></button>
+          <button class="feature space-node" type="button" data-space-node="connect" data-orbit-index="2" data-tilt><span class="node-face"><span class="node-index">03 / PARTS</span><img class="feature-thumb" id="thumb-parts" alt=""><span class="node-copy"><strong>智能拆件</strong><small>自动拆成独立部件</small></span></span></button>
+          <button class="feature space-node" type="button" data-space-node="explore" data-orbit-index="3" data-tilt><span class="node-face"><span class="node-index">04 / PRINT</span><img class="feature-thumb" id="thumb-print" alt=""><span class="node-copy"><strong>打印准备</strong><small>设尺寸，导出 STL</small></span></span></button>
+        </div>
+      </div>
+      <div class="space-hint"><span>SCROLL DOWN</span><i></i><span class="is-arrow" aria-hidden="true">↓</span></div>
+      <div class="journey-footer"><span>SCROLL TO EXPLORE</span><i aria-hidden="true">↓</i><button type="button" data-scroll-create>开始创作 <svg class="ic"><use href="#i-arrow-right"/></svg></button></div>
+    </section>
+
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">AI TO 3D · CREATIVE STUDIO</p>
+        <h1>把你的想象，<span>变成桌上的潮玩</span></h1>
+        <p class="hero-lead">Explore a 3D collectible, inspect its parts and prepare a print.</p>
+        <div class="gen-box">
+          <div data-mode-slot></div>
+          <div class="gen-tabs" role="tablist">
+            <button class="gen-tab is-active" type="button" role="tab" data-gen-tab="text"><svg class="ic"><use href="#i-sparkles"/></svg>文字生成</button>
+            <button class="gen-tab" type="button" role="tab" data-gen-tab="image"><svg class="ic"><use href="#i-image"/></svg>图片生成</button>
+          </div>
+          <div class="gen-row">
+            <input id="gen-input" class="gen-input" type="text" placeholder="Try a prompt, e.g. a little robot with a purple helmet" aria-label="创意描述">
+            <div class="gen-pick" id="gen-pick" hidden>
+              <input type="file" id="gen-file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" aria-label="选择参考图片">
+              <button class="btn btn-outline sm" type="button" id="gen-pick-btn">选择图片</button>
+              <img class="gen-preview" id="gen-preview" alt="所选图片的本地预览" hidden>
+              <span class="gen-fileinfo" id="gen-fileinfo">还没有选图片</span>
+            </div>
+            <label class="gen-height"><span>打印高度</span><input id="gen-height" type="number" min="20" max="500" step="1" value="80" aria-label="打印高度（毫米）"><em>mm</em></label>
+            <button class="btn btn-primary gen-submit" type="button" id="gen-submit"><svg class="ic"><use href="#i-sparkles"/></svg>Open robot</button>
+          </div>
+          <p class="gen-note" id="gen-note">Mock demo · Every input opens the same robot model. No uploads, API key or charges.</p>
+        </div>
+        <div class="hero-cta">
+          <button class="btn btn-ghost" type="button" data-nav="workbench">查看 3D 模型<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+        </div>
+      </div>
+
+      <div class="hero-stage" data-spatial-stage>
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="stage-canvas" id="hero-canvas"><div class="stage-loading">加载模型中…</div></div>
+        <p class="stage-hint" id="hero-task">拖动旋转 · 滚轮缩放</p>
+        <div class="stage-controls">
+          <button class="chip is-on" type="button" data-autorotate="home" aria-pressed="true"><svg class="ic"><use href="#i-orbit"/></svg><span>自动旋转</span></button>
+          <button class="icon-btn" type="button" data-zoom="home" data-factor="1.25" aria-label="放大"><svg class="ic"><use href="#i-zoom-in"/></svg></button>
+          <button class="icon-btn" type="button" data-zoom="home" data-factor="0.8" aria-label="缩小"><svg class="ic"><use href="#i-zoom-out"/></svg></button>
+          <button class="icon-btn" type="button" data-reset="home" aria-label="回到全景"><svg class="ic"><use href="#i-frame"/></svg></button>
+        </div>
+      </div>
+
+      <aside class="print-card" data-tilt>
+        <img id="print-card-img" alt="单色打印效果示意">
+        <span class="pill">打印效果示意</span>
+      </aside>
+    </div>
+
+
+  </div>
+</section>
+
+<!-- ================= 工作台 · 模型调整 ================= -->
+<section id="view-workbench" class="view view-bench">
+  <header class="section-head">
+    <div class="section-title">
+      <span class="section-no" aria-hidden="true">02</span>
+      <div class="section-copy">
+        <p class="eyebrow">MODEL</p>
+        <h2>生成 3D</h2>
+        <p class="section-lead">模型调整：拖动旋转、缩放、移动，从每个角度检查细节。</p>
+      </div>
+    </div>
+    <div class="section-actions">
+      <div class="menu">
+        <button class="btn btn-primary" type="button" id="export-toggle" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg>导出模型<svg class="ic caret"><use href="#i-chevron-down"/></svg></button>
+        <div class="menu-list" id="export-menu" hidden>
+          <button class="menu-item" type="button" data-export="stl" data-rule="assembly"><svg class="ic"><use href="#i-file"/></svg><span><b>STL</b> · 几何模型，不含颜色<small>原始装配位置 · 单位毫米 · Z 轴朝上</small></span></button>
+          <button class="menu-item" type="button" data-export="glb" data-rule="assembly"><svg class="ic"><use href="#i-box"/></svg><span><b>GLB</b> · 保留材质预览<small>原始装配位置 · 单位米 · Z 轴朝上</small></span></button>
+          <p class="menu-note">导出坐标：X 宽 · Y 深 · Z 高。视口里的缩放和旋转会带进导出；爆炸间距不会。</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bench-body">
+    <aside class="panel panel-left">
+      <div class="panel-head">
+        <h2>模型列表 <span class="count" id="model-count">(2)</span></h2>
+        <button class="icon-btn sm" type="button" id="add-model" aria-label="添加模型（未接入）" title="Demo model only" hidden><svg class="ic"><use href="#i-plus"/></svg></button>
+      </div>
+      <ul class="model-list" id="model-list"></ul>
+      <button class="model-link" type="button" id="model-parts-link" data-nav="parts" hidden>
+        <svg class="ic"><use href="#i-layers"/></svg><span>拆件部件</span><svg class="ic"><use href="#i-arrow-right"/></svg>
+      </button>
+      <h3 class="panel-sub">操作工具</h3>
+      <div class="tool-list">
+        <button class="tool" type="button" data-tool="translate"><svg class="ic"><use href="#i-move"/></svg>移动</button>
+        <button class="tool" type="button" data-tool="rotate"><svg class="ic"><use href="#i-rotate"/></svg>旋转</button>
+        <button class="tool" type="button" data-tool="scale"><svg class="ic"><use href="#i-scale"/></svg>缩放</button>
+        <button class="tool" type="button" data-tool="place"><svg class="ic"><use href="#i-download"/></svg>放置</button>
+      </div>
+    </aside>
+
+    <div class="viewport">
+      <div class="seg" role="tablist" aria-label="材质">
+        <button class="seg-btn is-active" type="button" role="tab" data-mat="color">原始材质</button>
+        <button class="seg-btn" type="button" role="tab" data-mat="clay">单色打印预览</button>
+      </div>
+      <div class="stage">
+        <div class="stage-canvas" id="bench-canvas"><div class="stage-loading">加载模型中…</div></div>
+        <div class="dim-layer" id="bench-dims"></div>
+        <svg class="axes" id="bench-axes" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+      </div>
+      <div class="viewport-toolbar" role="toolbar" aria-label="视图">
+        <button class="vt-btn is-active" type="button" data-vt="select" title="选择" aria-label="选择"><svg class="ic"><use href="#i-pointer"/></svg></button>
+        <button class="vt-btn" type="button" data-vt="pan" title="平移" aria-label="平移"><svg class="ic"><use href="#i-hand"/></svg></button>
+        <button class="vt-btn" type="button" data-vt="fit" title="适应窗口" aria-label="适应窗口"><svg class="ic"><use href="#i-frame"/></svg></button>
+        <button class="vt-btn is-active" type="button" data-vt="box" title="显示尺寸框" aria-label="显示尺寸框"><svg class="ic"><use href="#i-box"/></svg></button>
+      </div>
+    </div>
+
+    <aside class="panel panel-right">
+      <section class="sect">
+        <h2><button class="collapse" type="button" id="adv-toggle" aria-expanded="false" aria-controls="adv-body"><svg class="ic"><use href="#i-chevron-down"/></svg>任务信息</button></h2>
+        <div id="adv-body" hidden></div>
+      </section>
+      <section class="sect">
+        <h2><svg class="ic"><use href="#i-printer"/></svg>打印准备</h2>
+        <p class="note">尺寸、底座、单色预览、模型检查和导出都在下面的「打印准备」区块。</p>
+        <button class="btn btn-outline sm" type="button" data-nav="parts" id="bench-split" hidden>去智能拆件<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+        <button class="btn btn-outline sm" type="button" data-nav="print" id="bench-whole">去打印准备<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= 工作台 · 智能拆件 ================= -->
+<section id="view-parts" class="view view-parts">
+  <header class="section-head">
+    <div class="section-title">
+      <span class="section-no" aria-hidden="true">03</span>
+      <div class="section-copy">
+        <p class="eyebrow">PARTS</p>
+        <h2>智能拆件</h2>
+        <p class="section-lead">自动拆成独立部件：分色、爆炸视图查看，合并成组或切开，再分别导出。</p>
+      </div>
+    </div>
+    <div class="section-actions">
+      <button hidden class="btn btn-outline" type="button" id="edit-toggle" aria-pressed="false"><svg class="ic"><use href="#i-pencil"/></svg>手动编辑</button>
+      <div class="menu">
+        <button class="btn btn-primary" type="button" id="parts-export-toggle" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg>导出部件<svg class="ic caret"><use href="#i-chevron-down"/></svg></button>
+        <div class="menu-list" id="parts-export-menu" hidden>
+          <button class="menu-item" type="button" data-part-export data-scope="selected" data-format="stl" data-rule="assembly"><svg class="ic"><use href="#i-file"/></svg><span><b>选中部件 · STL · 原始装配位置</b><small>单位毫米，Z 轴朝上</small></span></button>
+          <button class="menu-item" type="button" data-part-export data-scope="selected" data-format="glb" data-rule="assembly"><svg class="ic"><use href="#i-box"/></svg><span><b>选中部件 · GLB · 原始装配位置</b><small>单位米，Z 轴朝上</small></span></button>
+          <button class="menu-item" type="button" data-part-export data-scope="selected" data-format="stl" data-rule="single"><svg class="ic"><use href="#i-file"/></svg><span><b>选中部件 · STL · 单件归零落地</b><small>底面中心移到原点，最低点落在 Z = 0</small></span></button>
+          <button class="menu-item" type="button" data-part-export data-scope="selected" data-format="glb" data-rule="single"><svg class="ic"><use href="#i-box"/></svg><span><b>选中部件 · GLB · 单件归零落地</b><small>底面中心移到原点，最低点落在 Z = 0</small></span></button>
+          <button class="menu-item" type="button" data-part-export data-scope="visible" data-format="stl" data-rule="assembly"><svg class="ic"><use href="#i-file"/></svg><span><b>全部可见部件 · STL · 原始装配位置</b><small>单位毫米，Z 轴朝上</small></span></button>
+          <button class="menu-item" type="button" data-part-export data-scope="visible" data-format="glb" data-rule="assembly"><svg class="ic"><use href="#i-box"/></svg><span><b>全部可见部件 · GLB · 原始装配位置</b><small>单位米，Z 轴朝上</small></span></button>
+          <p class="menu-note">爆炸间距只影响展示，不会进入导出；指定部件时不带底座。导出坐标：X 宽 · Y 深 · Z 高。</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="parts-body">
+    <aside class="panel panel-left">
+      <div class="panel-head">
+        <h2><svg class="ic"><use href="#i-layers"/></svg>部件列表 <span class="count" id="parts-count">(0)</span></h2>
+        <button class="link-btn" type="button" id="parts-show-all" hidden>全部显示</button>
+      </div>
+      <p class="note note-row"><svg class="ic"><use href="#i-info"/></svg>部件名称与边界以实际结果为准</p>
+      <div class="edit-toolbar" id="edit-toolbar" hidden>
+        <div class="edit-row">
+          <span class="pill" id="edit-sel-count">已选 0 个部件</span>
+          <button class="link-btn" type="button" id="edit-additive" aria-pressed="false" title="打开后点画布上的部件会加选或减选；也可以按住 Shift 点选">加选模式：关</button>
+          <button class="link-btn" type="button" id="edit-clear">清空选择</button>
+        </div>
+        <div class="edit-row edit-row-group">
+          <button class="btn btn-primary sm" type="button" id="edit-group">合并为编辑组</button>
+          <button class="btn btn-outline sm" type="button" id="edit-merge-into">并入已有组</button>
+        </div>
+        <div class="edit-row edit-row-history">
+          <button class="btn btn-outline sm" type="button" id="edit-undo">撤销</button>
+          <button class="btn btn-outline sm" type="button" id="edit-redo">重做</button>
+          <button class="btn btn-outline sm" type="button" id="edit-save">保存版本</button>
+          <button class="btn btn-outline sm" type="button" id="edit-restore">恢复原始拆件</button>
+        </div>
+        <div class="edit-row edit-row-cut">
+          <button class="btn btn-outline sm" type="button" id="edit-cut">手动平面切割</button>
+          <span class="note">选中部件或整个编辑组后可用</span>
+        </div>
+        <p class="note" id="edit-status"></p>
+        <div class="cut-box" id="cut-box" hidden>
+          <p class="note" id="cut-target"></p>
+          <div class="edit-row">
+            <button class="btn btn-outline sm" type="button" data-cut-tool="translate" aria-pressed="true">移动平面</button>
+            <button class="btn btn-outline sm" type="button" data-cut-tool="rotate" aria-pressed="false">旋转平面</button>
+            <button class="btn btn-outline sm" type="button" id="cut-reset">复位平面</button>
+          </div>
+          <label class="check"><input type="checkbox" id="cut-cap" checked><span class="box"></span>尝试封口（失败会如实提示）</label>
+          <label class="check"><input type="checkbox" id="cut-gap"><span class="box"></span>把两侧分开看</label>
+          <div class="cut-report" id="cut-report" aria-live="polite"></div>
+          <div class="edit-row">
+            <button class="btn btn-primary sm" type="button" id="cut-confirm">确认切割</button>
+            <button class="btn btn-outline sm" type="button" id="cut-cancel">取消</button>
+          </div>
+          <p class="note note-warn">切割是真实几何切分：两侧各得到一份独立网格，可以分别选中、改名、合并、导出。切割按装配位置进行，期间不显示拆件间距。封口只说明切口闭合，不代表可打印。</p>
+        </div>
+        <div class="edit-confirm" id="edit-confirm" hidden></div>
+      </div>
+      <div class="empty-parts" id="parts-empty">
+        <svg class="ic"><use href="#i-layers"/></svg>
+        <p>尚未拆件</p>
+        <span id="parts-empty-note">这个任务没有部件数据。</span>
+        <button class="btn btn-outline sm" type="button" id="parts-seg-btn" hidden>需要拆件？去确认</button>
+      </div>
+      <div class="parts-list-wrap" id="parts-list-wrap">
+        <ul class="parts-list" id="parts-list"></ul>
+      </div>
+      <p class="note note-warn" id="parts-tiny-note" hidden></p>
+      <div class="group-box" id="group-box" hidden>
+        <h3 class="panel-sub"><svg class="ic"><use href="#i-layers"/></svg>编辑组</h3>
+        <ul class="group-list" id="group-list"></ul>
+        <p class="note note-warn">这里的「合并」是分组管理与组合导出，不是布尔实体融合：不会焊接或封闭网格，也不代表已经可打印。</p>
+        <div class="edit-history" id="edit-history" hidden></div>
+      </div>
+      <div class="parts-tools">
+        <button class="parts-tool" type="button" id="part-tool-rename"><svg class="ic"><use href="#i-pencil"/></svg><span>重命名</span></button>
+        <button class="parts-tool" type="button" id="part-tool-hide"><svg class="ic"><use href="#i-eye-off"/></svg><span>隐藏</span></button>
+        <button class="parts-tool" type="button" id="part-tool-isolate"><svg class="ic"><use href="#i-maximize"/></svg><span>单独查看</span></button>
+      </div>
+    </aside>
+
+    <div class="viewport">
+      <div class="seg" role="tablist" aria-label="拆件视图">
+        <button class="seg-btn is-active" type="button" role="tab" data-partview="whole">整体视图</button>
+        <button class="seg-btn" type="button" role="tab" data-partview="color">分色视图</button>
+        <button class="seg-btn" type="button" role="tab" data-partview="explode">爆炸视图</button>
+      </div>
+      <span class="pill pill-right" id="parts-pill">暂无拆件数据</span>
+      <div class="stage">
+        <div class="stage-canvas" id="parts-canvas"><div class="stage-loading">加载模型中…</div></div>
+        <div class="side-controls">
+          <button class="icon-btn" type="button" data-zoom="parts" data-factor="1.25" aria-label="放大"><svg class="ic"><use href="#i-zoom-in"/></svg></button>
+          <button class="icon-btn" type="button" data-zoom="parts" data-factor="0.8" aria-label="缩小"><svg class="ic"><use href="#i-zoom-out"/></svg></button>
+          <button class="icon-btn" type="button" data-reset="parts" aria-label="回到全景"><svg class="ic"><use href="#i-frame"/></svg></button>
+        </div>
+      </div>
+      <div class="explode-bar">
+        <label for="explode-range">拆件间距</label>
+        <input type="range" id="explode-range" min="0" max="100" value="0" disabled>
+        <span class="explode-hint" id="explode-val">0%</span>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <button class="link-btn" type="button" id="parts-rotate" aria-pressed="false"><svg class="ic"><use href="#i-orbit"/></svg>旋转查看</button>
+        <button class="link-btn" type="button" id="parts-reset"><svg class="ic"><use href="#i-reset"/></svg>重置</button>
+      </div>
+    </div>
+
+    <aside class="panel panel-right">
+      <h2><svg class="ic"><use href="#i-box"/></svg>Local parts<span class="badge" id="seg-badge">Mock</span></h2>
+      <dl class="kv">
+        <div><dt>模型版本</dt><dd id="seg-model">—</dd></div>
+        <div><dt>拆分粒度</dt><dd id="seg-gran">—</dd></div>
+        <div><dt>拆件任务</dt><dd id="seg-task">—</dd></div>
+        <div><dt>实际扣费</dt><dd id="seg-credits">—</dd></div>
+      </dl>
+      <p class="note" id="seg-note"></p>
+      <h3 class="panel-sub">自动拼接</h3>
+      <p class="note">直接匹配原始拆件的切口，在空间足够的位置生成定位销和插孔。</p>
+      <button class="btn btn-outline sm" type="button" data-nav="fill">去自动拼接</button>
+      <div class="contacts-block" id="contacts-block" hidden>
+        <h3 class="panel-sub"><svg class="ic"><use href="#i-layers"/></svg>接触面分析<span class="status" id="contacts-status"><i></i><span>未分析</span></span></h3>
+        <p class="note" id="contacts-note">只读分析：列出哪些部件相邻、接口有多长多大、能不能装拼接接口。不改模型、不写文件、不发起任何调用。</p>
+        <div class="seg seg-full" id="contacts-source" role="tablist" aria-label="接触面分析来源" hidden>
+          <button class="seg-btn" type="button" role="tab" data-contacts-source="parts">原始拆件</button>
+        </div>
+        <div class="create-actions" id="contacts-actions"></div>
+        <p class="note note-warn" id="contacts-mock" hidden>离线 mock 模式：分析的是模拟拆件，不是 Tripo 真实结果。</p>
+        <p class="note is-error" id="contacts-error" hidden></p>
+        <dl class="kv" id="contacts-summary" hidden></dl>
+        <ul class="contacts-pairs" id="contacts-pairs"></ul>
+        <details class="contacts-method" id="contacts-method" hidden>
+          <summary>口径与说明</summary>
+          <ul class="notes" id="contacts-method-list"></ul>
+        </details>
+      </div>
+      <h3 class="panel-sub"><svg class="ic"><use href="#i-target"/></svg>选中部件</h3>
+      <div class="selected-card" id="part-card">
+        <p class="dim" id="part-empty">未选中部件：点左侧列表或模型上的部件。</p>
+        <div id="part-detail" hidden>
+          <label class="field wide"><span>名称</span><input id="part-name" type="text" maxlength="24" aria-label="部件名称"></label>
+          <dl class="kv">
+            <div><dt>节点</dt><dd id="pk-node">—</dd></div>
+            <div><dt>尺寸</dt><dd id="pk-size">—</dd></div>
+            <div><dt>三角形</dt><dd id="pk-tris">—</dd></div>
+            <div><dt>顶点</dt><dd id="pk-verts">—</dd></div>
+            <div><dt>开放边</dt><dd id="pk-open">—</dd></div>
+            <div><dt>非流形边</dt><dd id="pk-nonmanifold">—</dd></div>
+            <div><dt>封闭性</dt><dd id="pk-closed">—</dd></div>
+          </dl>
+          <p class="note note-warn" id="pk-tiny" hidden></p>
+        </div>
+      </div>
+      <h3 class="panel-sub"><svg class="ic"><use href="#i-shield"/></svg>打印检查<span class="status" id="part-check-status"><i></i><span>未选中</span></span></h3>
+      <p class="note" id="part-check-text">选中部件后显示网格统计。</p>
+      <h3 class="panel-sub"><svg class="ic"><use href="#i-info"/></svg>验证状态</h3>
+      <ul class="verify-list" id="verify-list"></ul>
+      <ul class="notes">
+        <li><svg class="ic"><use href="#i-info"/></svg>语义拆件不等于可打印、可装配的零件</li>
+        <li><svg class="ic"><use href="#i-info"/></svg>拆件不含装配卡扣设计</li>
+      </ul>
+      <p class="foot">Local parts · Joint preview</p>
+    </aside>
+  </div>
+</section>
+
+<section id="view-fill" class="view view-parts">
+  <header class="section-head">
+    <div class="section-title">
+      <span class="section-no" aria-hidden="true">04</span>
+      <div class="section-copy">
+        <p class="eyebrow">JOINTS</p>
+        <h2>自动拼接</h2>
+        <p class="section-lead">只修整共享切边，不重绘模型。使用原始拆件，不含手动切割和分组。</p>
+      </div>
+    </div>
+    <div class="section-actions">
+      <button class="btn btn-primary" type="button" data-nav="print">去打印准备<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </header>
+
+  <div class="parts-body">
+    <aside class="panel panel-left">
+      <h2>圆柱定位销</h2>
+      <form id="joint-form" class="joint-stack">
+        <label>销直径 (mm)<input name="diameter" required type="number" min="0.5" max="30" step="0.05" value="4"></label>
+        <label>销长度 (mm)<input name="length" required type="number" min="0.5" max="50" step="0.05" value="5"></label>
+        <label>直径间隙 (mm)<input name="gap" required type="number" min="0.05" max="2" step="0.05" value="0.30"></label>
+        <label>局部修边（最多 0.35 mm）<input type="checkbox" name="smooth" value="1" checked></label>
+        <label>切口重建<input type="checkbox" name="rebuild" value="1" checked></label>
+        <p class="note">两侧共用装配面，平缓切口保留平整中心，起伏大的切口沿原边过渡。只处理切面，不重塑外表。</p>
+        <p class="note" id="joint-size"></p>
+        <button class="btn btn-primary" id="joint-run" disabled>生成拼接结构</button>
+        <button type="button" class="btn btn-outline" id="joint-scan" disabled>扫描全模型接触区域</button>
+        <div id="joint-plan" hidden>
+          <p class="note" role="status" id="joint-progress"></p>
+          <p class="note" id="joint-hint" hidden></p>
+          <div id="joint-choices"></div>
+          <details id="joint-skipped" hidden><summary>查看跳过原因</summary><div id="joint-reasons"></div></details>
+          <button type="button" class="btn btn-primary sm" id="joint-apply" disabled>确认添加所选接口</button>
+          <button type="button" class="btn btn-outline sm" id="joint-close">取消方案</button>
+        </div>
+        <div id="joint-smart">
+          <label>部件 A<select id="joint-a" disabled></select></label>
+          <label>部件 B<select id="joint-b" disabled></select></label>
+          <button class="btn btn-outline" type="button" id="joint-find" disabled>智能识别内部接触</button>
+          <p class="note" id="joint-advice" role="status"></p>
+          <div id="joint-decision" hidden>
+            <button type="button" class="btn btn-primary sm" id="joint-confirm">确认添加</button>
+            <button type="button" class="btn btn-outline sm" id="joint-dismiss">取消预览</button>
+          </div>
+        </div>
+        <button class="btn btn-outline" type="button" id="joint-add" disabled>＋ 手动添加接口</button>
+        <div id="joint-edit" hidden>
+          <p class="note" id="joint-help" role="status"></p>
+          <button class="btn btn-outline sm" type="button" id="joint-mode">直接点表面</button>
+          <select id="joint-cut" aria-label="定位切口"></select>
+          <button class="btn btn-outline sm" type="button" id="joint-cancel">退出选点</button>
+        </div>
+        <label><input type="checkbox" id="joint-only" disabled>仅显示拼接结构</label>
+        <button class="btn btn-outline" type="button" id="joint-all" disabled>查看全部部件</button>
+        <button class="btn btn-outline" type="button" id="joint-clear" disabled>取消并还原</button>
+      </form>
+      <p class="note">浏览器本地计算，不消耗积分。刷新、修改参数或缩放模型会清空结果。</p>
+    </aside>
+    <div class="viewport">
+      <span class="pill pill-right" id="joint-status" role="status">原始拆件</span>
+      <div class="stage">
+        <div class="stage-canvas" id="fill-canvas"><div class="stage-loading">加载模型中…</div></div>
+        <div class="side-controls">
+          <button class="icon-btn" type="button" data-zoom="fill" data-factor="1.25" aria-label="放大"><svg class="ic"><use href="#i-zoom-in"/></svg></button>
+          <button class="icon-btn" type="button" data-zoom="fill" data-factor="0.8" aria-label="缩小"><svg class="ic"><use href="#i-zoom-out"/></svg></button>
+          <button class="icon-btn" type="button" data-reset="fill" aria-label="回到全景"><svg class="ic"><use href="#i-frame"/></svg></button>
+        </div>
+      </div>
+      <div class="explode-bar">
+        <label class="fill-gap">爆炸间距<input id="joint-explode" type="range" min="0" max="100" value="0"></label>
+      </div>
+    </div>
+    <aside class="panel panel-right">
+      <h2>切口配对</h2>
+      <p class="joint-legend"><b>● 凸销</b> ┄┄ <b>● 凹孔</b>　点击编号看特写</p>
+      <p class="note" id="joint-summary" aria-live="polite">先生成，再点击配对查看部件。</p>
+      <div id="joint-pairs" class="joint-stack"></div>
+      <h3 class="panel-sub">逐件导出 STL</h3>
+      <p class="note">开口数只统计可识别的边界环。未验证自交、壁厚和装配路径，请先在切片器检查并试打。</p>
+      <div id="joint-files" class="joint-stack"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= 工作台 · 打印准备 ================= -->
+<section id="view-print" class="view view-print">
+  <header class="section-head">
+    <div class="section-title">
+      <span class="section-no" aria-hidden="true">05</span>
+      <div class="section-copy">
+        <p class="eyebrow">PRINT</p>
+        <h2>打印准备</h2>
+        <p class="section-lead">按毫米设定尺寸，选择要不要加底座，用单色预览看打印出来的样子，再导出 STL。</p>
+      </div>
+    </div>
+    <div class="section-actions">
+      <div class="menu">
+        <button class="btn btn-primary" type="button" id="print-export-toggle" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg>导出模型<svg class="ic caret"><use href="#i-chevron-down"/></svg></button>
+        <div class="menu-list" id="print-export-menu" hidden>
+          <button class="menu-item" type="button" data-export="stl" data-rule="assembly"><svg class="ic"><use href="#i-file"/></svg><span><b>STL</b> · 几何模型，不含颜色<small>原始装配位置 · 单位毫米 · Z 轴朝上</small></span></button>
+          <button class="menu-item" type="button" data-export="glb" data-rule="assembly"><svg class="ic"><use href="#i-box"/></svg><span><b>GLB</b> · 保留材质预览<small>原始装配位置 · 单位米 · Z 轴朝上</small></span></button>
+          <p class="menu-note">导出坐标：X 宽 · Y 深 · Z 高。视口里的缩放和旋转会带进导出；爆炸间距不会。</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bench-body print-body">
+    <aside class="panel panel-left">
+      <div class="panel-head">
+        <h2><svg class="ic"><use href="#i-printer"/></svg>当前设置</h2>
+        <span class="count" id="print-task"></span>
+      </div>
+      <div class="print-stats">
+        <div class="stat stat-wide"><span>尺寸</span><b id="print-size">—</b><em>mm</em></div>
+        <div class="stat"><span>底座</span><b id="print-base">—</b><em id="print-base-unit">mm</em></div>
+        <div class="stat"><span>三角形</span><b id="print-tris">—</b><em></em></div>
+      </div>
+      <h3 class="panel-sub">打印用的模型</h3>
+      <div data-mode-slot></div>
+      <div class="radio-cards" id="print-source">
+        <button class="radio-card" type="button" data-print-source="joints"><i></i>拼接结果</button>
+        <button class="radio-card" type="button" data-print-source="parts"><i></i>原始拆件</button>
+        <button class="radio-card" type="button" data-print-source="model"><i></i>整体模型</button>
+      </div>
+      <p class="note" id="print-source-note" aria-live="polite"></p>
+      <button class="btn btn-outline block" type="button" id="print-needs-parts" data-nav="parts" hidden>去智能拆件</button>
+      <h3 class="panel-sub">导出</h3>
+      <button class="btn btn-primary block" type="button" data-export="stl" data-rule="assembly"><svg class="ic"><use href="#i-file"/></svg>导出 STL</button>
+      <button class="btn btn-outline block" type="button" data-export="glb" data-rule="assembly"><svg class="ic"><use href="#i-box"/></svg>导出 GLB</button>
+      <p class="note">STL 不含颜色，单位毫米，Z 轴朝上；GLB 保留材质预览，单位米。视口里的缩放和旋转会带进导出。</p>
+      <ul class="notes">
+        <li><svg class="ic"><use href="#i-info"/></svg>单色预览只是把材质换成一种颜色，不代表实际打印效果</li>
+        <li><svg class="ic"><use href="#i-info"/></svg>能不能顺利打印，需要在切片软件里确认</li>
+      </ul>
+    </aside>
+
+    <div class="viewport">
+      <span class="pill">单色打印预览 · 不代表实际打印效果</span>
+      <div class="stage">
+        <div class="stage-canvas" id="print-canvas"><div class="stage-loading">加载模型中…</div></div>
+      </div>
+      <div class="viewport-toolbar" role="toolbar" aria-label="视图">
+        <button class="vt-btn" type="button" data-zoom="print" data-factor="1.25" title="放大" aria-label="放大"><svg class="ic"><use href="#i-zoom-in"/></svg></button>
+        <button class="vt-btn" type="button" data-zoom="print" data-factor="0.8" title="缩小" aria-label="缩小"><svg class="ic"><use href="#i-zoom-out"/></svg></button>
+        <button class="vt-btn" type="button" data-reset="print" title="回到全景" aria-label="回到全景"><svg class="ic"><use href="#i-frame"/></svg></button>
+      </div>
+    </div>
+
+    <aside class="panel panel-right">
+      <section class="sect">
+        <h2><svg class="ic"><use href="#i-chevron-down"/></svg>尺寸</h2>
+        <div class="size-grid">
+          <label class="field"><span>X</span><input id="size-x" type="number" min="1" step="1" inputmode="decimal" aria-label="X 尺寸"><em>mm</em></label>
+          <label class="field"><span>Y</span><input id="size-y" type="number" min="1" step="1" inputmode="decimal" aria-label="Y 尺寸"><em>mm</em></label>
+          <label class="field"><span>Z</span><input id="size-z" type="number" min="1" step="1" inputmode="decimal" aria-label="Z 尺寸"><em>mm</em></label>
+        </div>
+        <label class="check"><input type="checkbox" id="lock-ratio" checked><span class="box"></span>锁定比例</label>
+        <p class="note" id="size-note"></p>
+      </section>
+      <section class="sect">
+        <h2><svg class="ic"><use href="#i-chevron-down"/></svg>底座
+          <label class="switch"><input type="checkbox" id="base-on" checked><span></span><em>开启</em></label>
+        </h2>
+        <label class="field wide"><span>厚度</span>
+          <select id="base-thickness" aria-label="底座厚度">
+            <option value="2">2 mm</option>
+            <option value="4" selected>4 mm</option>
+            <option value="6">6 mm</option>
+            <option value="8">8 mm</option>
+          </select>
+        </label>
+      </section>
+      <section class="sect">
+        <h2><svg class="ic"><use href="#i-shield"/></svg>模型检查<span class="status" id="check-status"><i></i><span>待检查</span></span></h2>
+        <p class="note" id="check-text">导出后请在切片软件中验证。</p>
+        <button class="btn btn-outline sm" type="button" id="check-btn">检查模型</button>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module">
+import { initI18n } from "./js/i18n.js";
+initI18n();
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
