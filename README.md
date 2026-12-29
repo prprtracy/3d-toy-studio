@@ -39,6 +39,12 @@ These screenshots illustrate the original workflow, not the assets available in 
 
 ![Angel split into ten color-coded parts](docs/parts.png)
 
+### Rebuilding seams and adding alignment pins
+
+**Auto joints** rebuilt 11 seams and added two pin-and-socket pairs to the angel. The close-up shows the orange pin on Part 1 and its matching blue socket on Part 2. Four openings remain, so this is an assembly preview, not a print-ready model.
+
+![Close-up of joint 2 on the angel, with the orange pin aligned to the blue socket](docs/angel-joints.png)
+
 ## How it works
 
 - `server.mjs` serves local files on loopback. There is no generation endpoint or cloud storage.
